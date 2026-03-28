@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Diario de Bienestar — Beto</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,500;0,9..144,600;1,9..144,300&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+:root {
+  --bg: #FDF6EE;
+  --bg-card: #FFFFFF;
+  --bg-card2: #FBF3EC;
+  --primary: #B85A28;
+  --primary-mid: #D4733A;
+  --primary-light: #F0A07A;
+  --primary-soft: #FAE8D8;
+  --text: #2A1608;
+  --text-muted: #8C6A52;
+  --border: #E5D0BC;
+  --success: #4E7E5A;
+  --success-soft: #E0EDE3;
+  --amber: #C87D22;
+  --amber-soft: #FEF0D3;
+  --blue-soft: #E6F0FB;
+  --blue: #2D6EB4;
+  --radius: 18px;
+  --radius-sm: 10px;
+  --radius-xs: 6px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+}
+
+.header {
+  background: var(--primary);
+  padding: 28px 24px 52px;
+  position: relative;
+}
+.header::after {
+  content: '';
+  position: absolute;
+  bottom: -1px;
+  left: 0; right: 0;
+  height: 40px;
+  background: var(--bg);
+  border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+}
+.header-date {
+  font-size: 11px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 2.5px;
+  color: rgba(255,255,255,0.65);
+  margin-bottom: 8px;
+}
+.header-title {
+  font-family: 'Fraunces', serif;
+  font-size: 30px;
+  font-weight: 500;
+  color: #FFFFFF;
+  line-height: 1.1;
+}
+.header-sub {
+  font-size: 13px;
+  color: rgba(255,255,255,0.6);
+  margin-top: 5px;
+  font-weight: 300;
+}
+
+.tabs {
+  display: flex;
+  gap: 6px;
+  padding: 0 20px;
+  margin-bottom: 20px;
+  position: relative;
+  z-index: 5;
+}
+.tab {
+  flex: 1;
+  padding: 9px 4px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: all 0.18s;
+  text-align: center;
+}
+.tab.active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+}
+
+.content { padding: 0 20px 48px; }
+.section { display: none; }
+.section.active { display: block; }
+
+.card {
+  background: var(--bg-card);
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  padding: 18px 20px;
+  margin-bottom: 14px;
+}
+.card-label {
+  font-size: 10.5px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 1.8px;
+  color: var(--text-muted);
+  margin-bottom: 14px;
+}
+
+/* MOOD */
+.mood-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+}
+.mood-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 10px 3px 8px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  cursor: pointer;
+  transition: all 0.17s;
+}
+.mood-btn.selected {
+  border-color: var(--primary-mid);
+  background: var(--primary-soft);
+}
+.mood-emoji { font-size: 22px; line-height: 1; }
+.mood-label {
+  font-size: 9.5px;
+  color: var(--text-muted);
+  text-align: center;
+  line-height: 1.3;
+  font-weight: 400;
+}
+.mood-btn.selected .mood-label { color: var(--primary); font-weight: 500; }
+
+/* SLIDERS */
+.slider-group { margin-bottom: 14px; }
+.slider-group:last-child { margin-bottom: 0; }
+.slider-row { display: flex; align-items: center; gap: 12px; }
+.slider-label { font-size: 13px; color: var(--text-muted); min-width: 90px; }
+input[type="range"] {
+  flex: 1;
+  -webkit-appearance: none;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--border);
+  outline: none;
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 20px; height: 20px;
+  border-radius: 50%;
+  background: var(--primary);
+  cursor: pointer;
+  box-shadow: 0 1px 4px rgba(184,90,40,0.3);
+}
+.slider-value {
+  font-family: 'Fraunces', serif;
+  font-size: 20px;
+  font-weight: 500;
+  color: var(--primary);
+  min-width: 44px;
+  text-align: right;
+}
+
+/* STARS */
+.stars { display: flex; gap: 10px; }
+.star {
+  font-size: 30px;
+  cursor: pointer;
+  transition: transform 0.13s;
+  color: var(--border);
+  line-height: 1;
+  user-select: none;
+}
+.star.active { color: var(--amber); }
+.star:hover { transform: scale(1.18); }
+
+/* RATING SCALE */
+.rating-scale {
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 5px;
+}
+.rating-btn {
+  aspect-ratio: 1;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xs);
+  background: transparent;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: all 0.14s;
+}
+.rating-btn.selected {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: white;
+}
+
+/* TEXTAREA */
+textarea {
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 14px;
+  color: var(--text);
+  background: var(--bg-card2);
+  resize: none;
+  outline: none;
+  transition: border-color 0.18s;
+  line-height: 1.65;
+}
+textarea:focus { border-color: var(--primary-mid); background: white; }
+textarea::placeholder { color: var(--text-muted); font-weight: 300; }
+
+/* BUTTONS */
+.btn-primary {
+  width: 100%;
+  padding: 15px;
+  background: var(--primary);
+  color: white;
+  border: none;
+  border-radius: var(--radius);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 14.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.18s;
+  letter-spacing: 0.3px;
+}
+.btn-primary:hover { background: var(--primary-mid); }
+.btn-primary:active { transform: scale(0.98); }
+
+.btn-outline {
+  width: 100%;
+  padding: 15px;
+  background: transparent;
+  color: var(--primary);
+  border: 1.5px solid var(--primary);
+  border-radius: var(--radius);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 14.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.18s;
+  margin-bottom: 16px;
+}
+.btn-outline:hover { background: var(--primary-soft); }
+
+/* TOAST */
+.toast {
+  position: fixed;
+  bottom: 28px;
+  left: 50%;
+  transform: translateX(-50%) translateY(12px);
+  background: var(--success);
+  color: white;
+  padding: 11px 22px;
+  border-radius: 100px;
+  font-size: 13.5px;
+  font-weight: 500;
+  opacity: 0;
+  transition: all 0.28s;
+  z-index: 200;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* HISTORY */
+.stats-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.stat-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 10px;
+  text-align: center;
+}
+.stat-value {
+  font-family: 'Fraunces', serif;
+  font-size: 26px;
+  font-weight: 500;
+  color: var(--primary);
+  line-height: 1;
+}
+.stat-label {
+  font-size: 10.5px;
+  color: var(--text-muted);
+  margin-top: 5px;
+  line-height: 1.3;
+}
+
+.entry-card {
+  background: var(--bg-card);
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  padding: 14px 18px;
+  margin-bottom: 10px;
+}
+.entry-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 10px;
+}
+.entry-date { font-size: 12px; color: var(--text-muted); margin-top: 3px; }
+.entry-mood-label {
+  font-size: 16px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.entry-rating {
+  font-family: 'Fraunces', serif;
+  font-size: 26px;
+  font-weight: 500;
+  color: var(--primary);
+}
+.entry-rating span { font-size: 14px; color: var(--text-muted); font-family: 'DM Sans', sans-serif; font-weight: 400; }
+
+.pills { display: flex; gap: 6px; flex-wrap: wrap; }
+.pill {
+  padding: 3px 10px;
+  border-radius: 100px;
+  font-size: 11px;
+  font-weight: 500;
+}
+.pill-mood { background: var(--primary-soft); color: var(--primary); }
+.pill-sleep { background: var(--blue-soft); color: var(--blue); }
+.pill-energy { background: var(--amber-soft); color: var(--amber); }
+.pill-quality { background: var(--success-soft); color: var(--success); }
+
+.entry-notes {
+  font-size: 13px;
+  color: var(--text-muted);
+  margin-top: 10px;
+  line-height: 1.55;
+  font-style: italic;
+  border-left: 2px solid var(--border);
+  padding-left: 10px;
+}
+
+/* AI */
+.ai-response {
+  background: var(--bg-card);
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  padding: 22px;
+  font-size: 14.5px;
+  line-height: 1.75;
+  color: var(--text);
+}
+.ai-loading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text-muted);
+  font-size: 13.5px;
+  padding: 24px 0;
+}
+.dot-pulse { display: flex; gap: 4px; }
+.dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--primary-mid);
+  animation: pulse 1.3s infinite ease-in-out;
+}
+.dot:nth-child(2) { animation-delay: 0.2s; }
+.dot:nth-child(3) { animation-delay: 0.4s; }
+@keyframes pulse {
+  0%, 80%, 100% { transform: scale(0.55); opacity: 0.35; }
+  40% { transform: scale(1); opacity: 1; }
+}
+
+.empty-state {
+  text-align: center;
+  padding: 44px 20px;
+  color: var(--text-muted);
+}
+.empty-state .icon { font-size: 38px; margin-bottom: 12px; }
+.empty-state p { font-size: 14px; line-height: 1.65; }
+
+.divider { border: none; border-top: 1px solid var(--border); margin: 14px 0; }
+
+.section-head {
+  margin-bottom: 18px;
+}
+.section-title {
+  font-family: 'Fraunces', serif;
+  font-size: 22px;
+  font-weight: 500;
+  color: var(--text);
+}
+.section-sub {
+  font-size: 13px;
+  color: var(--text-muted);
+  margin-top: 3px;
+}
+
+.chart-wrap { position: relative; width: 100%; height: 180px; }
+
+.badge-today {
+  display: inline-block;
+  background: var(--success-soft);
+  color: var(--success);
+  font-size: 10.5px;
+  font-weight: 500;
+  padding: 2px 8px;
+  border-radius: 100px;
+  margin-left: 8px;
+  vertical-align: middle;
+}
+
+.ai-tip {
+  font-size: 12px;
+  color: var(--text-muted);
+  text-align: center;
+  margin-bottom: 14px;
+  font-weight: 300;
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-date" id="headerDate"></div>
+  <div class="header-title">Diario de Beto</div>
+  <div class="header-sub">Autoconocimiento · Bienestar · Patrones</div>
+</div>
+
+<div class="tabs">
+  <button class="tab active" id="tab-btn-registro" onclick="switchTab('registro', this)">Registrar</button>
+  <button class="tab" id="tab-btn-historial" onclick="switchTab('historial', this)">Historial</button>
+  <button class="tab" id="tab-btn-reflexion" onclick="switchTab('reflexion', this)">Reflexión IA</button>
+</div>
+
+<div class="content">
+
+  <!-- REGISTRAR -->
+  <div id="tab-registro" class="section active">
+
+    <div class="card">
+      <div class="card-label">¿Cómo te sientes hoy?</div>
+      <div class="mood-grid">
+        <button class="mood-btn" data-mood="5" onclick="selectMood(5)">
+          <span class="mood-emoji">😄</span>
+          <span class="mood-label">Excelente</span>
+        </button>
+        <button class="mood-btn" data-mood="4" onclick="selectMood(4)">
+          <span class="mood-emoji">🙂</span>
+          <span class="mood-label">Bien</span>
+        </button>
+        <button class="mood-btn" data-mood="3" onclick="selectMood(3)">
+          <span class="mood-emoji">😐</span>
+          <span class="mood-label">Neutro</span>
+        </button>
+        <button class="mood-btn" data-mood="2" onclick="selectMood(2)">
+          <span class="mood-emoji">😔</span>
+          <span class="mood-label">Difícil</span>
+        </button>
+        <button class="mood-btn" data-mood="1" onclick="selectMood(1)">
+          <span class="mood-emoji">😞</span>
+          <span class="mood-label">Muy difícil</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-label">Sueño</div>
+      <div class="slider-group">
+        <div class="slider-row">
+          <span class="slider-label">Horas dormidas</span>
+          <input type="range" min="3" max="13" step="0.5" value="7" id="sleepHours"
+            oninput="document.getElementById('sleepHoursVal').textContent = parseFloat(this.value).toFixed(1) + 'h'">
+          <span class="slider-value" id="sleepHoursVal">7.0h</span>
+        </div>
+      </div>
+      <div class="divider"></div>
+      <div class="card-label" style="margin-bottom:12px;">Calidad del sueño</div>
+      <div class="stars" id="sleepStars">
+        <span class="star" onclick="setSleepQuality(1)">★</span>
+        <span class="star" onclick="setSleepQuality(2)">★</span>
+        <span class="star" onclick="setSleepQuality(3)">★</span>
+        <span class="star" onclick="setSleepQuality(4)">★</span>
+        <span class="star" onclick="setSleepQuality(5)">★</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-label">Energía del día</div>
+      <div class="slider-row">
+        <span class="slider-label">Nivel</span>
+        <input type="range" min="1" max="10" step="1" value="5" id="energy"
+          oninput="document.getElementById('energyVal').textContent = this.value + '/10'">
+        <span class="slider-value" id="energyVal">5/10</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-label">Rating general del día</div>
+      <div class="rating-scale" id="ratingScale"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-label">Notas y reflexión libre</div>
+      <textarea id="notes" rows="4"
+        placeholder="¿Qué pasó hoy? ¿Qué agradeces? ¿Algo que quieras recordar o procesar..."></textarea>
+    </div>
+
+    <button class="btn-primary" onclick="saveEntry()">Guardar registro del día</button>
+
+  </div>
+
+  <!-- HISTORIAL -->
+  <div id="tab-historial" class="section">
+    <div class="section-head">
+      <div class="section-title">Tu historial</div>
+      <div class="section-sub">Últimas entradas · promedio 7 días</div>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-value" id="avgMood">—</div>
+        <div class="stat-label">Ánimo<br>promedio</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="avgSleep">—</div>
+        <div class="stat-label">Horas de<br>sueño</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="avgRating">—</div>
+        <div class="stat-label">Rating<br>promedio</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-label">Rating general — últimos 7 días</div>
+      <div class="chart-wrap">
+        <canvas id="ratingChart"></canvas>
+      </div>
+    </div>
+
+    <div id="entryList"></div>
+  </div>
+
+  <!-- REFLEXIÓN IA -->
+  <div id="tab-reflexion" class="section">
+    <div class="section-head">
+      <div class="section-title">Reflexión con IA</div>
+      <div class="section-sub">Análisis de tus patrones de bienestar</div>
+    </div>
+
+    <button class="btn-outline" onclick="generateReflection()">✦ Generar reflexión personalizada</button>
+    <div class="ai-tip">Basada en tus últimos registros · Aparece nuevo análisis cada vez</div>
+
+    <div id="aiOutput"></div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+let selectedMood = 0;
+let sleepQuality = 0;
+let selectedRating = 0;
+let entries = [];
+let ratingChartInst = null;
+
+const MOOD_LABELS = {5:'Excelente', 4:'Bien', 3:'Neutro', 2:'Difícil', 1:'Muy difícil'};
+const MOOD_EMOJI = {5:'😄', 4:'🙂', 3:'😐', 2:'😔', 1:'😞'};
+
+(async function init() {
+  const now = new Date();
+  document.getElementById('headerDate').textContent =
+    now.toLocaleDateString('es-MX', {weekday:'long', year:'numeric', month:'long', day:'numeric'});
+
+  const rs = document.getElementById('ratingScale');
+  for (let i = 1; i <= 10; i++) {
+    const b = document.createElement('button');
+    b.className = 'rating-btn';
+    b.textContent = i;
+    b.dataset.val = i;
+    b.onclick = () => selectRating(i);
+    rs.appendChild(b);
+  }
+
+  await loadEntries();
+})();
+
+function switchTab(name, el) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('tab-' + name).classList.add('active');
+  if (name === 'historial') renderHistory();
+}
+
+function selectMood(val) {
+  selectedMood = val;
+  document.querySelectorAll('.mood-btn').forEach(b =>
+    b.classList.toggle('selected', parseInt(b.dataset.mood) === val));
+}
+
+function setSleepQuality(val) {
+  sleepQuality = val;
+  document.querySelectorAll('.star').forEach((s,i) =>
+    s.classList.toggle('active', i < val));
+}
+
+function selectRating(val) {
+  selectedRating = val;
+  document.querySelectorAll('.rating-btn').forEach(b =>
+    b.classList.toggle('selected', parseInt(b.dataset.val) === val));
+}
+
+async function saveEntry() {
+  if (!selectedMood) { showToast('Selecciona tu estado de ánimo 🙂', false); return; }
+  if (!sleepQuality) { showToast('Califica tu calidad de sueño ★', false); return; }
+  if (!selectedRating) { showToast('Pon un rating general al día', false); return; }
+
+  const today = new Date().toISOString().split('T')[0];
+  const entry = {
+    date: today,
+    ts: Date.now(),
+    mood: selectedMood,
+    moodLabel: MOOD_LABELS[selectedMood],
+    sleepHours: parseFloat(document.getElementById('sleepHours').value),
+    sleepQuality,
+    energy: parseInt(document.getElementById('energy').value),
+    rating: selectedRating,
+    notes: document.getElementById('notes').value.trim()
+  };
+
+  entries = entries.filter(e => e.date !== today);
+  entries.unshift(entry);
+  await saveEntries();
+  showToast('✓ Registro guardado', true);
+
+  // Reset
+  selectedMood = 0; sleepQuality = 0; selectedRating = 0;
+  document.querySelectorAll('.mood-btn, .rating-btn').forEach(b => b.classList.remove('selected'));
+  document.querySelectorAll('.star').forEach(s => s.classList.remove('active'));
+  document.getElementById('notes').value = '';
+  document.getElementById('sleepHours').value = 7;
+  document.getElementById('sleepHoursVal').textContent = '7.0h';
+  document.getElementById('energy').value = 5;
+  document.getElementById('energyVal').textContent = '5/10';
+}
+
+async function loadEntries() {
+  try {
+    if (window.storage) {
+      const r = await window.storage.get('beto:entries');
+      if (r && r.value) entries = JSON.parse(r.value);
+    } else {
+      const raw = localStorage.getItem('beto:entries');
+      if (raw) entries = JSON.parse(raw);
+    }
+  } catch(e) { entries = []; }
+}
+
+async function saveEntries() {
+  try {
+    const data = JSON.stringify(entries);
+    if (window.storage) await window.storage.set('beto:entries', data);
+    else localStorage.setItem('beto:entries', data);
+  } catch(e) {}
+}
+
+function showToast(msg, ok = true) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.background = ok ? 'var(--success)' : 'var(--primary)';
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2600);
+}
+
+function renderHistory() {
+  const list = document.getElementById('entryList');
+  if (!entries.length) {
+    list.innerHTML = '<div class="empty-state"><div class="icon">📋</div><p>Aún no tienes registros.<br>¡Empieza hoy con tu primer registro!</p></div>';
+    ['avgMood','avgSleep','avgRating'].forEach(id => document.getElementById(id).textContent = '—');
+    return;
+  }
+
+  const last7 = entries.slice(0,7);
+  const avg = arr => arr.reduce((a,b) => a+b, 0) / arr.length;
+
+  document.getElementById('avgMood').textContent = avg(last7.map(e=>e.mood)).toFixed(1);
+  document.getElementById('avgSleep').textContent = avg(last7.map(e=>e.sleepHours)).toFixed(1) + 'h';
+  document.getElementById('avgRating').textContent = avg(last7.map(e=>e.rating)).toFixed(1);
+
+  const reversed = [...last7].reverse();
+  const labels = reversed.map(e => {
+    const d = new Date(e.date + 'T12:00:00');
+    return d.toLocaleDateString('es-MX', {weekday:'short', day:'numeric'});
+  });
+  const ratings = reversed.map(e => e.rating);
+  const moods = reversed.map(e => e.mood * 2);
+
+  if (ratingChartInst) ratingChartInst.destroy();
+  ratingChartInst = new Chart(document.getElementById('ratingChart'), {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        {
+          label: 'Rating',
+          data: ratings,
+          borderColor: '#B85A28',
+          backgroundColor: 'rgba(184,90,40,0.07)',
+          fill: true,
+          tension: 0.38,
+          pointBackgroundColor: '#B85A28',
+          pointRadius: 5,
+          borderWidth: 2.5
+        },
+        {
+          label: 'Ánimo×2',
+          data: moods,
+          borderColor: '#4E7E5A',
+          backgroundColor: 'rgba(78,126,90,0.05)',
+          fill: false,
+          tension: 0.38,
+          pointBackgroundColor: '#4E7E5A',
+          pointRadius: 4,
+          borderWidth: 2,
+          borderDash: [4,3]
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: ctx => ctx.datasetIndex === 0
+              ? ' Rating: ' + ctx.raw + '/10'
+              : ' Ánimo: ' + (ctx.raw/2).toFixed(0) + '/5'
+          }
+        }
+      },
+      scales: {
+        y: {
+          min: 0, max: 10,
+          ticks: { stepSize: 2, font: {size:11}, color:'#8C6A52' },
+          grid: { color:'rgba(0,0,0,0.05)' },
+          border: { display: false }
+        },
+        x: {
+          ticks: { font:{size:11}, color:'#8C6A52' },
+          grid: { display: false },
+          border: { display: false }
+        }
+      }
+    }
+  });
+
+  const today = new Date().toISOString().split('T')[0];
+  list.innerHTML = entries.slice(0,14).map(e => {
+    const d = new Date(e.date + 'T12:00:00');
+    const dateStr = d.toLocaleDateString('es-MX', {weekday:'long', day:'numeric', month:'long'});
+    const isToday = e.date === today;
+    const sleepStars = '★'.repeat(e.sleepQuality) + '☆'.repeat(5-e.sleepQuality);
+    return `
+<div class="entry-card">
+  <div class="entry-top">
+    <div>
+      <div class="entry-mood-label">
+        ${MOOD_EMOJI[e.mood]} ${e.moodLabel}
+        ${isToday ? '<span class="badge-today">hoy</span>' : ''}
+      </div>
+      <div class="entry-date">${dateStr}</div>
+    </div>
+    <div class="entry-rating">${e.rating}<span>/10</span></div>
+  </div>
+  <div class="pills">
+    <span class="pill pill-sleep">🌙 ${e.sleepHours}h</span>
+    <span class="pill pill-quality">${sleepStars}</span>
+    <span class="pill pill-energy">⚡ ${e.energy}/10</span>
+  </div>
+  ${e.notes ? `<div class="entry-notes">${e.notes}</div>` : ''}
+</div>`;
+  }).join('');
+}
+
+async function generateReflection() {
+  const out = document.getElementById('aiOutput');
+  if (!entries.length) {
+    out.innerHTML = '<div class="empty-state"><div class="icon">🌱</div><p>Necesitas al menos un registro<br>para generar tu reflexión personalizada.</p></div>';
+    return;
+  }
+
+  out.innerHTML = `<div class="ai-loading">
+    <span>Analizando tus patrones</span>
+    <div class="dot-pulse"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
+  </div>`;
+
+  const sample = entries.slice(0,10);
+  const summary = sample.map(e =>
+    `${e.date}: Ánimo ${e.moodLabel} (${e.mood}/5), Sueño ${e.sleepHours}h calidad ${e.sleepQuality}/5, Energía ${e.energy}/10, Rating ${e.rating}/10${e.notes ? `, Nota: "${e.notes}"` : ''}`
+  ).join('\n');
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        messages: [{
+          role: 'user',
+          content: `Eres un coach de bienestar empático, perspicaz y directo. Analiza los datos de Beto y genera una reflexión personal, cálida y concreta.
+
+Instrucciones:
+- Habla directamente a Beto en segunda persona (tú)
+- Sé específico con los datos, no genérico
+- Identifica patrones reales: relación sueño-ánimo, días fuertes vs difíciles, tendencias
+- Señala 1-2 fortalezas concretas que ves en sus datos
+- Sugiere 1 acción específica y pequeña para la semana
+- Máximo 4 párrafos, fluido, sin listas ni bullets
+- Tono: como un buen amigo que también es coach — cálido y honesto
+- En español
+
+Datos de Beto:
+${summary}
+
+Genera la reflexión ahora:`
+        }]
+      })
+    });
+
+    const data = await res.json();
+    const text = data.content?.find(c => c.type === 'text')?.text;
+    if (!text) throw new Error('No response');
+    out.innerHTML = `<div class="ai-response">${text.replace(/\n\n/g,'</p><p style="margin-top:14px;">').replace(/\n/g,'<br>')}</div>`;
+  } catch(e) {
+    out.innerHTML = '<div class="ai-response" style="color:var(--text-muted);font-size:14px;">No se pudo conectar con el servicio de IA. Intenta de nuevo en un momento.</div>';
+  }
+}
+</script>
+</body>
+</html>
